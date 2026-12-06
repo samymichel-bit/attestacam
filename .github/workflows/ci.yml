@@ -1,4 +1,4 @@
-name: CI : AttestaCam
+name: "CI AttestaCam"
 
 on:
   push:
