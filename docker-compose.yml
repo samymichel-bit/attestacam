@@ -1,0 +1,15 @@
+services:
+  attestacam:
+    build: .
+    ports:
+      - "127.0.0.1:8011:8011"
+    environment:
+      ATT_ENV: local
+      ATT_DEMO_MODE: "true"
+      ATT_DB_PATH: /app/data/attestacam.db
+    volumes:
+      - attestacam_data:/app/data
+    restart: unless-stopped
+
+volumes:
+  attestacam_data:

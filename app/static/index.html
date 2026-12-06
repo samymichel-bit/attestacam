@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>AttestaCam — Certification et vérification cryptographique</title>
+  <link rel="manifest" href="/static/manifest.webmanifest" />
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">AC</span>
+        <div>
+          <div class="brand-name">AttestaCam</div>
+          <div class="brand-sub">Sceau Ed25519 / CBOR · Vérification hors-ligne · Loi 2024/017</div>
+        </div>
+      </div>
+      <div class="status-pill" id="network-status" role="status" aria-live="polite">
+        En ligne · Cache CRL prêt
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <nav class="tabs" aria-label="Navigation principale" role="tablist">
+      <button type="button" role="tab" id="tab-verify" aria-selected="true" aria-controls="panel-verify" class="tab-btn active">
+        1. Vérifier un titre (Public)
+      </button>
+      <button type="button" role="tab" id="tab-issue" aria-selected="false" aria-controls="panel-issue" class="tab-btn">
+        2. Émettre (Circuit 4 yeux)
+      </button>
+      <button type="button" role="tab" id="tab-audit" aria-selected="false" aria-controls="panel-audit" class="tab-btn">
+        3. Annuaire &amp; Audit
+      </button>
+    </nav>
+
+    <!-- PANEL 1 : VERIFIER -->
+    <section id="panel-verify" role="tabpanel" aria-labelledby="tab-verify" class="panel">
+      <div class="card">
+        <h1>Vérification instantanée d'authenticité</h1>
+        <p class="lead">
+          Gratuit et sans compte pour les recruteurs. Vérifie la signature cryptographique Ed25519, l'agrément de l'établissement et la liste de révocation (CRL).
+        </p>
+
+        <div class="demo-bar" id="demo-samples-bar" aria-label="Exemples de démonstration">
+          <span class="demo-label">Charger un exemple :</span>
+          <div id="demo-samples-buttons" class="btn-row"></div>
+        </div>
+
+        <form id="verify-form" novalidate>
+          <div class="field">
+            <label for="verify-token">Sceau cryptographique (QR / Token <code>ATC1:...</code>) <span aria-hidden="true">*</span></label>
+            <span id="token-hint" class="hint">Collez un sceau généré ci-dessous ou chargez un exemple de démo.</span>
+            <textarea
+              id="verify-token"
+              name="token"
+              rows="4"
+              required
+              minlength="16"
+              autocorrect="off"
+              autocapitalize="none"
+              spellcheck="false"
+              aria-describedby="token-hint"
+              data-error="token-error"
+              placeholder="ATC1:..."
+            ></textarea>
+            <div id="token-error" class="error-msg">
+              <span role="img" aria-label="Erreur">!</span> Veuillez saisir un sceau commençant par ATC1:.
+            </div>
+          </div>
+
+          <div class="btn-row">
+            <button type="submit" class="btn btn-primary" id="btn-verify-submit">Vérifier le sceau</button>
+            <button type="button" class="btn btn-warn" id="btn-tamper">Simuler falsification (altérer 1 caractère)</button>
+            <button type="button" class="btn btn-ghost" id="btn-download-pdf">Télécharger PDF officiel</button>
+          </div>
+        </form>
+      </div>
+
+      <div id="verify-result" class="result-box hidden" role="region" aria-live="polite" aria-label="Résultat de la vérification"></div>
+    </section>
+
+    <!-- PANEL 2 : EMETTRE (4 YEUX) -->
+    <section id="panel-issue" role="tabpanel" aria-labelledby="tab-issue" class="panel hidden">
+      <div class="grid-2">
+        <div class="card">
+          <h2>Étape A — Saisie Scolarité (Brouillon)</h2>
+          <p class="hint">Les données nominatives ne restent en brouillon que le temps de la validation par un second responsable.</p>
+
+          <form id="draft-form" novalidate>
+            <div class="field">
+              <label for="draft-scol-key">Clé API Scolarité (Démo) <span aria-hidden="true">*</span></label>
+              <select id="draft-scol-key" name="api_key" required>
+                <option value="demo-scolarite-key">Scolarité — ISP Yaoundé (Démo)</option>
+                <option value="demo-cfp-scol-key">Scolarité — CFP Littoral (Démo)</option>
+              </select>
+            </div>
+
+            <div class="field">
+              <label for="draft-doc-type">Type de document <span aria-hidden="true">*</span></label>
+              <select id="draft-doc-type" name="document_type" required>
+                <option value="ATTESTATION_REUSSITE">Attestation de réussite</option>
+                <option value="RELEVE_NOTES">Relevé de notes</option>
+                <option value="CERTIFICAT_PRO">Certificat professionnel (MINEFOP)</option>
+                <option value="INSCRIPTION_ORDRE">Attestation d'inscription à l'Ordre</option>
+              </select>
+            </div>
+
+            <div class="field">
+              <label for="draft-holder">Nom complet du titulaire <span aria-hidden="true">*</span></label>
+              <input id="draft-holder" name="holder_name" type="text" required minlength="2" maxlength="140" data-error="holder-error" placeholder="Ex. NGUIMBOUS Jean-Paul" />
+              <div id="holder-error" class="error-msg"><span role="img" aria-label="Erreur">!</span> Nom complet obligatoire (min. 2 caractères).</div>
+            </div>
+
+            <div class="field-row">
+              <div class="field">
+                <label for="draft-birth">Date de naissance <span aria-hidden="true">*</span></label>
+                <input id="draft-birth" name="birth_date" type="date" required value="2002-06-15" />
+              </div>
+              <div class="field">
+                <label for="draft-year">Promotion <span aria-hidden="true">*</span></label>
+                <input id="draft-year" name="graduation_year" type="text" inputmode="numeric" pattern="\d{4}" required value="2026" />
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="draft-program">Filière / Intitulé du diplôme <span aria-hidden="true">*</span></label>
+              <input id="draft-program" name="program" type="text" required minlength="2" value="Licence Pro Informatique & Réseaux" />
+            </div>
+
+            <div class="field">
+              <label for="draft-mention">Mention <span aria-hidden="true">*</span></label>
+              <input id="draft-mention" name="mention" type="text" required minlength="2" value="Bien" />
+            </div>
+
+            <button type="submit" class="btn btn-primary">Créer le brouillon</button>
+          </form>
+          <div id="draft-feedback" class="inline-feedback" role="status" aria-live="polite"></div>
+        </div>
+
+        <div class="card">
+          <h2>Étape B — Validation Directeur (4 yeux)</h2>
+          <p class="hint">Une clé Directeur différente de l'auteur du brouillon signe le QR code Ed25519 et purge immédiatement l'identité de la base serveur.</p>
+
+          <div class="field">
+            <label for="approve-dir-key">Clé API Directeur / Doyen</label>
+            <select id="approve-dir-key" name="dir_key">
+              <option value="demo-directeur-key">Directeur — ISP Yaoundé (Démo)</option>
+              <option value="demo-cfp-dir-key">Directeur — CFP Littoral (Démo)</option>
+              <option value="demo-scolarite-key">Tester erreur 4 yeux (même clé Scolarité)</option>
+            </select>
+          </div>
+
+          <div tabindex="0" role="region" aria-labelledby="drafts-caption" class="table-wrapper">
+            <table>
+              <caption id="drafts-caption" class="visually-hidden">Brouillons en attente de signature</caption>
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Titulaire</th>
+                  <th>Filière</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody id="drafts-tbody">
+                <tr><td colspan="4" class="empty-cell">Chargement...</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div id="sealed-output" class="sealed-box hidden" aria-live="polite"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PANEL 3 : ANNUAIRE & AUDIT -->
+    <section id="panel-audit" role="tabpanel" aria-labelledby="tab-audit" class="panel hidden">
+      <div class="card">
+        <h2>Établissements émetteurs &amp; Clés publiques Ed25519</h2>
+        <div tabindex="0" role="region" aria-labelledby="issuers-caption" class="table-wrapper">
+          <table>
+            <caption id="issuers-caption" class="visually-hidden">Annuaire des clés publiques</caption>
+            <thead>
+              <tr>
+                <th>Établissement</th>
+                <th>Catégorie &amp; Agrément</th>
+                <th>Tutelle</th>
+                <th>Key ID</th>
+                <th>Statut</th>
+              </tr>
+            </thead>
+            <tbody id="issuers-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head-row">
+          <h2>Journal d'audit (Zéro donnée nominative — Loi n° 2024/017)</h2>
+          <button type="button" class="btn btn-ghost btn-sm" id="btn-refresh-audit">Actualiser</button>
+        </div>
+        <div tabindex="0" role="region" aria-labelledby="audit-caption" class="table-wrapper">
+          <table>
+            <caption id="audit-caption" class="visually-hidden">Journal d'audit cryptographique</caption>
+            <thead>
+              <tr>
+                <th>ID Titre</th>
+                <th>Émetteur</th>
+                <th>Empreinte SHA-256</th>
+                <th>Circuit 4 yeux</th>
+                <th>Statut</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="audit-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Native <dialog> for revocation confirmation -->
+  <dialog id="revoke-dialog" aria-labelledby="revoke-title">
+    <h2 id="revoke-title">Révoquer un titre scellé</h2>
+    <p class="hint">Cette action inscrit l'identifiant <strong id="revoke-target-id"></strong> dans la liste de révocation publique (CRL).</p>
+    <form id="revoke-form" method="dialog">
+      <div class="field">
+        <label for="revoke-reason">Motif officiel de révocation <span aria-hidden="true">*</span></label>
+        <input id="revoke-reason" name="reason" type="text" required minlength="5" placeholder="Ex. Erreur matérielle de jury" autofocus />
+      </div>
+      <div class="btn-row">
+        <button type="button" class="btn btn-ghost" id="btn-revoke-cancel">Annuler</button>
+        <button type="submit" class="btn btn-danger">Confirmer la révocation</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="/static/app.js" defer></script>
+</body>
+</html>
