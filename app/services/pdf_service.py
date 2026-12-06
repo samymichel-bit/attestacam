@@ -37,19 +37,28 @@ def render_credential_pdf(
     c = canvas.Canvas(buf, pagesize=A4)
     c.setTitle(f"AttestaCam - {payload['cid']}")
 
-    # Cadre sobre vert émeraude & or discret
-    c.setStrokeColor(colors.HexColor("#0F5132"))
-    c.setLineWidth(2.2)
-    c.rect(14 * mm, 14 * mm, w - 28 * mm, h - 28 * mm)
+    # Bandeau tricolore camerounais discret en tete du certificat
+    band_w = (w - 28 * mm) / 3.0
+    c.setFillColor(colors.HexColor("#0B4F3A"))
+    c.rect(14 * mm, h - 17 * mm, band_w, 3 * mm, stroke=0, fill=1)
+    c.setFillColor(colors.HexColor("#A8201A"))
+    c.rect(14 * mm + band_w, h - 17 * mm, band_w, 3 * mm, stroke=0, fill=1)
+    c.setFillColor(colors.HexColor("#D4A017"))
+    c.rect(14 * mm + 2 * band_w, h - 17 * mm, band_w, 3 * mm, stroke=0, fill=1)
 
-    c.setStrokeColor(colors.HexColor("#B45309"))
+    # Cadre sobre vert foret & or discret
+    c.setStrokeColor(colors.HexColor("#0B4F3A"))
+    c.setLineWidth(2.2)
+    c.rect(14 * mm, 14 * mm, w - 28 * mm, h - 31 * mm)
+
+    c.setStrokeColor(colors.HexColor("#D4A017"))
     c.setLineWidth(0.7)
-    c.rect(17 * mm, 17 * mm, w - 34 * mm, h - 34 * mm)
+    c.rect(17 * mm, 17 * mm, w - 34 * mm, h - 37 * mm)
 
     # En-tête établissement
     c.setFillColor(colors.HexColor("#0F5132"))
     c.setFont("Helvetica-Bold", 11)
-    c.drawCentredString(w / 2, h - 30 * mm, "RÉPUBLIQUE DU CAMEROUN — DOCUMENT SCELLÉ ATTESTACAM")
+    c.drawCentredString(w / 2, h - 30 * mm, "RÉPUBLIQUE DU CAMEROUN : DOCUMENT SCELLÉ ATTESTACAM")
 
     c.setFillColor(colors.HexColor("#111827"))
     c.setFont("Helvetica-Bold", 16)

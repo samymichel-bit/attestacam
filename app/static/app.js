@@ -4,7 +4,6 @@
   const CRL_STORAGE_KEY = "attestacam_crl_cache_v1";
   let currentRevokeId = null;
 
-  // Service Worker + CRL offline cache
   if ("serviceWorker" in navigator) {
     navigator.serviceWorker.register("/static/sw.js").catch(() => {});
   }
@@ -12,21 +11,31 @@
   function updateNetworkPill() {
     const el = document.getElementById("network-status");
     const online = navigator.onLine;
-    el.textContent = online ? "En ligne · Cache CRL prêt" : "Hors-ligne · Cache local actif";
+    el.textContent = online ? "En ligne · Cache CRL actif" : "Hors-ligne · Cache local actif";
   }
   window.addEventListener("online", updateNetworkPill);
   window.addEventListener("offline", updateNetworkPill);
   updateNetworkPill();
 
-  async function refreshCrlCache() {
+  async function refreshStatsAndCrl() {
     try {
-      const res = await fetch("/v1/crl");
-      if (res.ok) {
-        const data = await res.json();
-        localStorage.setItem(CRL_STORAGE_KEY, JSON.stringify(data));
+      const [crlRes, auditRes] = await Promise.all([
+        fetch("/v1/crl"),
+        fetch("/v1/credentials/audit?limit=100"),
+      ]);
+      if (crlRes.ok) {
+        const crl = await crlRes.json();
+        localStorage.setItem(CRL_STORAGE_KEY, JSON.stringify(crl));
+        document.getElementById("kpi-issuers").textContent = Object.keys(crl.public_keys || {}).length;
+        document.getElementById("kpi-revoked").textContent = Object.keys(crl.revoked_ids || {}).length;
+      }
+      if (auditRes.ok) {
+        const audit = await auditRes.json();
+        const activeCount = (audit.items || []).filter((x) => x.status === "ACTIVE").length;
+        document.getElementById("kpi-active").textContent = activeCount;
       }
     } catch {
-      // Silencieux si hors-ligne
+      // Mode hors-ligne
     }
   }
 
@@ -52,7 +61,6 @@
     });
   });
 
-  // Load demo samples
   async function loadDemoSamples() {
     const container = document.getElementById("demo-samples-buttons");
     try {
@@ -98,34 +106,50 @@
         body: JSON.stringify({ token }),
       });
       const data = await res.json();
-      box.classList.remove("hidden", "result-valid", "result-invalid");
+      box.className = data.valid ? "cert-frame" : "cert-frame cert-invalid";
       if (data.valid) {
-        box.classList.add("result-valid");
         const p = data.payload;
         box.innerHTML = `
-          <span class="badge badge-ok">AUTHENTIQUE · ${escapeHtml(data.status)}</span>
+          <div class="cert-top-stripe"></div>
+          <div class="cert-header">
+            <div>
+              <div class="eyebrow" style="color:var(--primary);">Certificat scellé vérifié</div>
+              <strong>${escapeHtml(data.issuer_name)}</strong>
+            </div>
+            <span class="cert-stamp stamp-ok">AUTHENTIQUE · ${escapeHtml(data.status)}</span>
+          </div>
           <div class="holder-spotlight">${escapeHtml(p.holder_name)}</div>
-          <p><strong>${escapeHtml(p.program)}</strong> — Mention : <strong>${escapeHtml(p.mention)}</strong> (${escapeHtml(p.graduation_year)})</p>
-          <p class="hint">Né(e) le : ${escapeHtml(p.birth_date)} · ID titre : <code>${escapeHtml(p.credential_id)}</code></p>
-          <p><strong>Émetteur :</strong> ${escapeHtml(data.issuer_name)} (${escapeHtml(data.accreditation_ref)})<br/>
-          <strong>Tutelle :</strong> ${escapeHtml(data.academic_tutor)}</p>
-          <p class="hint">${escapeHtml(data.message)}</p>
+          <p style="margin:0;"><strong>${escapeHtml(p.program)}</strong> · Mention : <strong>${escapeHtml(p.mention)}</strong></p>
+          <div class="cert-meta-grid">
+            <div><small>Date de naissance</small><strong>${escapeHtml(p.birth_date)}</strong></div>
+            <div><small>Promotion &amp; Émission</small><strong>${escapeHtml(p.graduation_year)} (${escapeHtml(p.issued_at.slice(0, 10))})</strong></div>
+            <div><small>Agrément officiel</small><strong>${escapeHtml(data.accreditation_ref)}</strong></div>
+            <div><small>Tutelle académique</small><strong>${escapeHtml(data.academic_tutor)}</strong></div>
+            <div><small>Identifiant du titre</small><code>${escapeHtml(p.credential_id)}</code></div>
+            <div><small>Empreinte SHA-256</small><code>${escapeHtml((data.payload_sha256 || "").slice(0, 20))}...</code></div>
+          </div>
+          <p class="hint" style="margin-bottom:0;">${escapeHtml(data.message)}</p>
         `;
       } else {
-        box.classList.add("result-invalid");
-        const holder = data.payload ? `<div class="holder-spotlight">${escapeHtml(data.payload.holder_name)}</div>` : "";
-        const reason = data.revocation_reason ? `<p><strong>Motif :</strong> ${escapeHtml(data.revocation_reason)}</p>` : "";
+        const holder = data.payload ? `<div class="holder-spotlight" style="color:var(--red);">${escapeHtml(data.payload.holder_name)}</div>` : "";
+        const reason = data.revocation_reason ? `<p><strong>Motif officiel :</strong> ${escapeHtml(data.revocation_reason)}</p>` : "";
         box.innerHTML = `
-          <span class="badge badge-ko">REJETÉ · ${escapeHtml(data.status || "ERREUR")}</span>
+          <div class="cert-top-stripe"></div>
+          <div class="cert-header">
+            <div>
+              <div class="eyebrow" style="color:var(--red);">Contrôle cryptographique</div>
+              <strong>${escapeHtml(data.issuer_name || "Signature non reconnue")}</strong>
+            </div>
+            <span class="cert-stamp stamp-ko">REJETÉ · ${escapeHtml(data.status || "ERREUR")}</span>
+          </div>
           ${holder}
-          <p><strong>${escapeHtml(data.message || data.error?.message)}</strong></p>
+          <p style="margin-top:0.75rem;"><strong>${escapeHtml(data.message || data.error?.message)}</strong></p>
           ${reason}
         `;
       }
     } catch {
-      box.classList.remove("hidden", "result-valid");
-      box.classList.add("result-invalid");
-      box.innerHTML = `<span class="badge badge-ko">ERREUR RÉSEAU</span><p>Serveur injoignable.</p>`;
+      box.className = "cert-frame cert-invalid";
+      box.innerHTML = `<span class="cert-stamp stamp-ko">ERREUR RÉSEAU</span><p>Serveur injoignable.</p>`;
     } finally {
       btn.disabled = false;
     }
@@ -176,7 +200,6 @@
     URL.revokeObjectURL(url);
   });
 
-  // Panel 2: Draft creation
   document.getElementById("draft-form").addEventListener("submit", async (e) => {
     e.preventDefault();
     const form = e.target;
@@ -203,7 +226,7 @@
     });
     const data = await res.json();
     if (!res.ok) {
-      fb.style.color = "var(--danger)";
+      fb.style.color = "var(--red)";
       fb.textContent = data.error?.message || "Erreur lors de la création du brouillon.";
       return;
     }
@@ -251,13 +274,13 @@
     const data = await res.json();
     out.classList.remove("hidden");
     if (!res.ok) {
-      out.style.background = "var(--danger-soft)";
-      out.style.borderColor = "var(--danger)";
+      out.style.background = "var(--red-soft)";
+      out.style.borderColor = "var(--red)";
       out.innerHTML = `<span class="badge badge-ko">${escapeHtml(data.error?.code)}</span> <p>${escapeHtml(data.error?.message)}</p>`;
       return;
     }
     out.style.background = "var(--primary-soft)";
-    out.style.borderColor = "#a7f3d0";
+    out.style.borderColor = "#b8decb";
     out.innerHTML = `
       <span class="badge badge-ok">SCELLÉ Ed25519 · ${escapeHtml(data.credential_id)}</span>
       <p class="hint">${escapeHtml(data.privacy_notice)}</p>
@@ -278,10 +301,9 @@
       runVerify(data.token);
     });
     loadDrafts();
-    refreshCrlCache();
+    refreshStatsAndCrl();
   }
 
-  // Panel 3: Issuers & Audit
   async function loadIssuers() {
     const tbody = document.getElementById("issuers-tbody");
     const res = await fetch("/v1/issuers?limit=50");
@@ -351,12 +373,12 @@
     if (res.ok) {
       revokeDialog.close();
       loadAudit();
-      refreshCrlCache();
+      refreshStatsAndCrl();
     }
   });
 
   document.getElementById("btn-refresh-audit").addEventListener("click", loadAudit);
 
   loadDemoSamples();
-  refreshCrlCache();
+  refreshStatsAndCrl();
 })();

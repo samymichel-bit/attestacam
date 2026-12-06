@@ -1,6 +1,6 @@
-# PROJECT.md — AttestaCam
+# PROJECT.md : AttestaCam
 
-- **Projet :** `attestacam` (Prototype #1 — Scellement cryptographique & vérification hors-ligne de diplômes/attestations au Cameroun)
+- **Projet :** `attestacam` (Prototype #1 : Scellement cryptographique & vérification hors-ligne de diplômes/attestations au Cameroun)
 - **Environnement cible :** Local Python 3.13 (`FastAPI` + `SQLite` + PWA vanilla HTML/CSS/JS) / Docker
 - **Dossier :** `/home/kay/etude_projets_hacksam/prototypes/attestacam`
 

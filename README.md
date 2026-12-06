@@ -1,10 +1,10 @@
-# AttestaCam — Scellement cryptographique et vérification hors-ligne de diplômes
+# AttestaCam : Scellement cryptographique et vérification hors-ligne de diplômes
 
-[![CI — AttestaCam](https://github.com/samymichel-bit/attestacam/actions/workflows/ci.yml/badge.svg)](https://github.com/samymichel-bit/attestacam/actions/workflows/ci.yml)
+[![CI : AttestaCam](https://github.com/samymichel-bit/attestacam/actions/workflows/ci.yml/badge.svg)](https://github.com/samymichel-bit/attestacam/actions/workflows/ci.yml)
 ![Python 3.13](https://img.shields.io/badge/python-3.13-blue.svg)
 ![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)
 
-Prototype d'ingénierie appliquée (Cameroun) permettant aux **Instituts Privés d'Enseignement Supérieur (IPES)**, centres de formation agréés **MINEFOP** et ordres professionnels de sceller leurs relevés et attestations via **Ed25519 + CBOR** dans un QR code vérifiable gratuitement et hors-ligne — **sans stocker de base de données nominative centrale** (minimisation conforme à la **Loi n° 2024/017**).
+Prototype d'ingénierie appliquée (Cameroun) permettant aux **Instituts Privés d'Enseignement Supérieur (IPES)**, centres de formation agréés **MINEFOP** et ordres professionnels de sceller leurs relevés et attestations via **Ed25519 + CBOR** dans un QR code vérifiable gratuitement et hors-ligne : **sans stocker de base de données nominative centrale** (minimisation conforme à la **Loi n° 2024/017**).
 
 ## Points forts techniques
 - **Cryptographie asymétrique Ed25519 + CBOR canonique (`ATC1:...`)** : toute modification d'un seul octet du document ou du QR code est détectée immédiatement.

@@ -1,4 +1,4 @@
-# Spécification Technique — AttestaCam (Prototype v1)
+# Spécification Technique : AttestaCam (Prototype v1)
 
 ## 1. Problème résolu
 Au Cameroun, la plateforme interministérielle MINESUP–MINFOPRA (lancée en octobre 2024) couvre l'authentification des diplômes publics pour la Fonction publique, mais laisse un vide opérationnel pour les **~350 Instituts Privés d'Enseignement Supérieur (IPES)**, les centres de formation professionnelle agréés **MINEFOP**, les ordres professionnels et les attestations intermédiaires (relevés de notes, attestations de scolarité ou de stage).

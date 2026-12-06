@@ -96,12 +96,12 @@ def ensure_demo_seed(db_path: Path) -> None:
     _DEMO_TOKENS.extend(
         [
             {
-                "label": "Titre valide — KAMGA TCHOUA Arnaud (Licence Pro, IPES)",
+                "label": "Titre valide : KAMGA TCHOUA Arnaud (Licence Pro, IPES)",
                 "credential_id": s1["credential_id"],
                 "token": s1["token"],
             },
             {
-                "label": "Titre révoqué — MBARGA NDONGO Clarisse (Jury rectificatif)",
+                "label": "Titre révoqué : MBARGA NDONGO Clarisse (Jury rectificatif)",
                 "credential_id": s2["credential_id"],
                 "token": s2["token"],
             },
